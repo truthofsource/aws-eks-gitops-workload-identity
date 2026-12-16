@@ -6,13 +6,21 @@
 
 ## The Business Problem
 
-Application delivery and permissions need independent owners so a deployed pod cannot inherit administrator access.
+A pod needs to read one S3 object. A person reviewing the application needs to list deployments in one namespace. The team needs to verify both permissions independently.
 
 ## What Was Built
 
 Git and Argo CD → Amazon EKS → EKS Pod Identity → Amazon S3. The diagram follows the implementation and verification sequence.
 
-**Terraform source.** The lab has three independent roots. Start with [IAM](terraform/iam), then [the EKS cluster](terraform/cluster), then [workload and human access](terraform/workload-identity). Supply your sandbox account ID and operator IAM role ARN to all three roots. Use the same two private subnets in different Ohio Availability Zones for IAM and the cluster, and supply your workstation IPv4 /32 to the cluster. Check the pinned Kubernetes and add-on versions against regional availability before deployment. Argo CD and application manifests are separate from these roots.
+**Terraform source**
+
+| Order | Terraform root | What to supply or check |
+| --- | --- | --- |
+| 1 | [IAM roles](terraform/iam) | Sandbox account ID, operator role ARN and two existing private subnets in different Ohio Availability Zones |
+| 2 | [EKS cluster](terraform/cluster) | The same inputs plus the workstation’s public IPv4 /32. Check that the pinned Kubernetes and add-on versions are available in Ohio. |
+| 3 | [Workload and human access](terraform/workload-identity) | Sandbox account ID and operator role ARN. The cluster must already exist. |
+
+Keep a separate state for each root. The workstation needs a route to the API, and the private nodes need service connectivity to join and pull images. Install Argo CD and deploy the application separately before checking Git reconciliation.
 
 ## Tools Used and What They Do
 
@@ -39,11 +47,14 @@ Exercise an allowed read and a denied control read from the workload. Test a sep
 
 ## Verification Command
 
-Select the human-reader context and set NAMESPACE to its allowed namespace. Compare the allowed read with an out-of-scope read before switching to the workload identity.
+Select the intended AWS CLI profile first. Its identity needs permission to describe the cluster and assume the separate human-reader IAM role. The operator has broader cluster access, so performing the check with the operator credentials alone can produce a misleading result. Set `HUMAN_READER_ROLE_ARN` to that role’s ARN in your sandbox. Use a dedicated kubeconfig so cached operator credentials or an existing context cannot give a misleading result. The first list should succeed in `orders` (an empty list also counts). The second should return Kubernetes `Forbidden`. A login, network, or cluster lookup error leaves the check inconclusive.
 
 ```bash
-kubectl auth can-i list deployments -n "$NAMESPACE"
-kubectl auth can-i list deployments -n kube-system
+export KUBECONFIG="$(mktemp -d)/config"
+aws eks update-kubeconfig --region us-east-2 --name orders-platform \
+  --role-arn "$HUMAN_READER_ROLE_ARN" --alias orders-reader
+kubectl --context orders-reader get deployments -n orders
+kubectl --context orders-reader get deployments -n kube-system
 ```
 
 ## Proof It Works
