@@ -1,6 +1,6 @@
-# Amazon EKS with GitOps and Workload IAM
+# GitOps on Amazon EKS with Argo CD and Pod Identity
 
-[![Amazon EKS with GitOps and Workload IAM](docs/diagrams/architecture.png)](docs/diagrams/architecture.svg)
+[![GitOps on Amazon EKS with Argo CD and Pod Identity](docs/diagrams/architecture.png)](docs/diagrams/architecture.svg)
 
 [View SVG](docs/diagrams/architecture.svg) · [Download PNG](docs/diagrams/architecture.png) · [Edit in draw.io](docs/diagrams/architecture.drawio)
 
