@@ -12,6 +12,8 @@ Application delivery and permissions need independent owners so a deployed pod c
 
 Git and Argo CD → Amazon EKS → EKS Pod Identity → Amazon S3. The diagram follows the implementation and verification sequence.
 
+**Terraform source.** The lab has three independent roots. Start with [IAM](terraform/iam), then [the EKS cluster](terraform/cluster), then [workload and human access](terraform/workload-identity). Supply your sandbox account ID and operator IAM role ARN to all three roots. Use the same two private subnets in different Ohio Availability Zones for IAM and the cluster, and supply your workstation IPv4 /32 to the cluster. Check the pinned Kubernetes and add-on versions against regional availability before deployment. Argo CD and application manifests are separate from these roots.
+
 ## Tools Used and What They Do
 
 | Component | Responsibility |
